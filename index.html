@@ -50,7 +50,7 @@ header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:
 header a:hover{text-decoration:underline}
 #lang{min-width:52px;min-height:44px;border:2px solid var(--ink);border-radius:99px;background:none;color:inherit;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer}
 #lang:hover{background:var(--ink);color:var(--bg)}
-@media(max-width:620px){header nav{order:3;width:100%;gap:20px}}
+@media(max-width:620px){header{gap:0 14px;padding-block:8px}header strong{font-size:17px}header nav{gap:14px;font-size:15px}header nav a:first-child{display:none}#lang{min-width:44px}}
 .hero{padding:clamp(18px,3vw,40px) 0 clamp(64px,6vw,80px)}.hero .in{padding-inline:max(5vw,16px);max-width:none;width:min(100%,calc(1160px + 10vw))}
 .hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,4vw,60px);align-items:center}
 .hero p{font-size:clamp(18px,1.6vw,20px);color:var(--soft);margin-top:20px}
@@ -78,6 +78,7 @@ header a:hover{text-decoration:underline}
 #intro-ctl{position:absolute;right:max(5vw,16px);bottom:18px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid #6fe9ff66;background:#04070dbf;color:var(--ink);font:500 15px Figtree,system-ui,sans-serif;cursor:pointer;display:none}
 .gl #intro-ctl:not([hidden]){display:block}#intro-ctl:hover{border-color:var(--blue)}
 [data-play="1"] .again,[data-play="0"] .skip{display:none}
+@media(max-width:719px){.hero{padding:4px 0 50px;min-height:0}.hero .in{gap:6px}.hero h1{font-size:clamp(26px,7.4vw,30px)}.hero p{font-size:16px;line-height:1.45;margin-top:12px}.go{margin-top:16px}.go a{min-height:44px;padding-inline:18px}.map{width:84%;margin-inline:auto}#intro-ctl{bottom:4px;min-height:40px}}
 @media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero::before{background:linear-gradient(180deg,#04070de0 0,#04070db0 48%,#04070d00 66%)}}
 </style>
 <header>
@@ -145,7 +146,16 @@ header a:hover{text-decoration:underline}
 .sum{margin:18px 0 0;display:grid;gap:18px}.sum div{display:flex;flex-direction:column-reverse}.sum dd{color:var(--green);font-size:clamp(40px,5vw,60px);font-weight:600;line-height:1;letter-spacing:-.02em}
 .card small{display:block;margin-top:14px;color:var(--soft);font-size:15px}
 #casos,#caso-2,#caso-3{scroll-margin-top:-25svh}
-@media(max-width:720px){.gl .step{align-items:flex-end;padding-bottom:34svh}.gl .card{padding:20px}#casos{scroll-margin-top:-20svh}}
+.gl .step:last-child{min-height:125svh}
+/* Celular: la escena arriba y la tarjeta quieta abajo */
+@media(max-width:719px){
+.gl .step,.gl .step:last-child{min-height:200svh;margin-bottom:-50svh;align-items:flex-end;padding-block:0 14px}.gl .step:last-child{margin-bottom:0}
+.gl .card{position:sticky;bottom:14px;padding:16px 18px;background:#04070df2;font-size:16px;line-height:1.45}
+.card h2{font-size:24px;margin-bottom:8px}.card h3{font-size:19px;margin-bottom:6px}.card .k{margin-bottom:4px}.card small{margin-top:8px;font-size:14px}
+.card .n{font-size:56px}.card .n.w{font-size:38px;margin-bottom:4px}.sum{margin-top:10px;gap:10px}.sum dd{font-size:36px}
+.gl::after{height:36svh}
+#casos,#caso-2,#caso-3{scroll-margin-top:-50svh}
+}
 </style>
 <section id="case" aria-label="Casos / Cases">
   <div class="step" id="casos"><div class="card">

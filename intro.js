@@ -33,7 +33,7 @@
     renderer.setClearColor(NIGHT);
     const scene = new T.Scene();
     scene.fog = new T.FogExp2(NIGHT, 0.021);
-    const camera = new T.PerspectiveCamera(FOV, 1, 0.1, 260);
+    const camera = new T.PerspectiveCamera(FOV, 1, 0.1, 420);
 
     // Azar con semilla: la planta es siempre la misma.
     let seed = 7;
@@ -69,13 +69,14 @@
       { path: route([hub, v(6.5, 6.2), v(12.2, 6.2)]), color: AMBER },
     ];
 
-    // Textura de resplandor compartida
-    const glowCanvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
-    const g2 = glowCanvas.getContext('2d');
-    const grad = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, '#fff'); grad.addColorStop(0.25, 'rgba(255,255,255,.45)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g2.fillStyle = grad; g2.fillRect(0, 0, 64, 64);
-    const glow = new T.CanvasTexture(glowCanvas);
+    // Textura de resplandor calculada a mano: Safari altera los píxeles casi transparentes de un canvas
+    const GLOW = 128, dots8 = new Uint8Array(GLOW * GLOW * 4).fill(255);
+    for (let y = 0; y < GLOW; y++) for (let x = 0; x < GLOW; x++) {
+      const d = Math.min(1, Math.hypot(x + 0.5 - GLOW / 2, y + 0.5 - GLOW / 2) / (GLOW / 2));
+      dots8[(y * GLOW + x) * 4 + 3] = Math.round(255 * (d < 0.25 ? 1 - d * 2.2 : 0.45 * ((1 - d) / 0.75) ** 1.35));
+    }
+    const glow = new T.DataTexture(dots8, GLOW, GLOW, T.RGBAFormat);
+    glow.magFilter = glow.minFilter = T.LinearFilter; glow.needsUpdate = true;
     const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
     const flare = (color, size, opacity = 1) => {
       const s = new T.Sprite(new T.SpriteMaterial({ map: glow, color, opacity, ...add, fog: false, depthTest: false }));
@@ -308,10 +309,11 @@
     const spur = route([v(-23.4, LANE), v(-18, LANE), v(-12.7, LANE)]), showSpur = rail(spur, AQUA, 30);
     // Antes: rutas improvisadas que no llegan
     const oldMat = new T.LineDashedMaterial({ color: 0xffb98a, transparent: true, opacity: 0, dashSize: 0.45, gapSize: 0.5 });
+    const sheetGeo = new T.BufferGeometry().setFromPoints([[-0.3, 0], [0.3, 0], [0.3, 0], [0.3, 0.6], [0.3, 0.6], [0.1, 0.8], [0.1, 0.8], [-0.3, 0.8], [-0.3, 0.8], [-0.3, 0], [0.1, 0.8], [0.1, 0.6], [0.1, 0.6], [0.3, 0.6], [-0.18, 0.44], [0.18, 0.44], [-0.18, 0.3], [0.18, 0.3], [-0.18, 0.16], [0.06, 0.16]].map(([x, y]) => new T.Vector3(x, y, 0)));
     const old = [[-13, -19], [-9, 3.6], [-2, -9.6], [3, 4], [6.4, -16.2]].map(([z0, z1], i) => {
       const path = route([v(-62, z0), v(-55 + i, z0), v(-50 + i * 1.4, z0 + (z1 - z0) * 0.4 + (i % 2 ? 3 : -3)), v(-42, z1), v(DOOR - 1, z1)], [0.5, 0.5, 0.5]);
       const l = new T.Line(new T.BufferGeometry().setFromPoints(path.getSpacedPoints(90)), oldMat); l.computeLineDistances(); api.add(l);
-      const sheet = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(0.04, 1, 0.76)), new T.LineBasicMaterial({ color: 0xffe2cc })); api.add(sheet); return { path, sheet };
+      const sheet = new T.LineSegments(sheetGeo, new T.LineBasicMaterial({ color: 0xffe2cc, transparent: true })); api.add(sheet); return { path, sheet };
     });
 
     // Pórticos sobre la vía: la cámara pasa por debajo
@@ -353,7 +355,7 @@
     // Composición con brillo
     const gl2 = renderer.capabilities.isWebGL2;
     const Target = gl2 && !small ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
-    const composer = new T.EffectComposer(renderer, new Target(256, 256, { type: T.HalfFloatType, format: T.RGBAFormat }));
+    const composer = new T.EffectComposer(renderer, /* stencil: obliga a usar profundidad de 24 bits */ new Target(256, 256, { type: T.HalfFloatType, format: T.RGBAFormat, stencilBuffer: true }));
     composer.addPass(new T.RenderPass(scene, camera));
     const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.7, 0.5, 0.16);
     [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical].forEach((x) => { x.texture.type = T.HalfFloatType; });
@@ -367,16 +369,19 @@
         void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(c.rgb + (n(gl_FragCoord.xy) - 0.5) * 0.012, 1.0); }`,
     }));
 
-    let W = 1, H = 1, cx = 0, cy = 0, dist = 40, dpr = small ? Math.min(devicePixelRatio, 2) : Math.min(Math.max(devicePixelRatio, 1.25), 1.5);
+    let W = 1, H = 1, S = 1, tall = 0, cx = 0, cy = 0, dist = 40, dpr = small ? Math.min(devicePixelRatio, 2) : Math.min(Math.max(devicePixelRatio, 1.25), 1.5);
+    const SPARE = 90;
     const resize = () => {
-      W = view.clientWidth; H = view.clientHeight;
+      // En celular la barra del navegador aparece y desaparece: el lienzo mide de más y no cambia con ella
+      if (small) { if (view.clientWidth !== W) tall = 0; tall = Math.max(tall, innerHeight); view.style.height = `${tall + SPARE}px`; }
+      W = view.clientWidth; H = view.clientHeight; S = small ? W * 1.75 : H; // S: alto de referencia del encuadre
       renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
       composer.setPixelRatio(dpr); composer.setSize(W, H);
-      camera.aspect = W / H;
+      camera.aspect = W / S;
       // El centro 3D cae justo donde está el mapa SVG, en cualquier pantalla.
       const box = svgMap.getBoundingClientRect(), base = stage.getBoundingClientRect();
       cx = box.left - base.left + box.width / 2; cy = box.top - base.top + box.height / 2;
-      dist = (25.5 * H) / (2 * Math.tan((FOV * Math.PI) / 360) * box.width);
+      dist = (25.5 * S) / (2 * Math.tan((FOV * Math.PI) / 360) * box.width);
     };
 
     const eye = new T.Vector3(), goal = new T.Vector3(), tmp = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3();
@@ -387,18 +392,28 @@
       { eye: v(17.5, 10, 18.5), goal: v(50, -3.6, 0.5), fov: 50, far: 1.7 },
       { eye: v(20.6, 33.5, 1.5), goal: v(24.6, 47, 4.6), fov: 56, far: 1.5 },
       { eye: v(9.4, 51.5, 10.8), goal: v(21.4, 64.2, 0), fov: 48, far: 2.15 },
-      { eye: v(21.1, 74.6, 1.15), goal: v(22.6, 92, 3), fov: 64 },
-      { eye: v(20.6, 112.5, 5), goal: v(24.6, 138, 1.4), fov: 56, far: 1.25 },
-      { eye: v(-14.6, 24.5, 2), goal: v(-21, 41, 6.4), fov: 56, lift: 30, far: 1.35 },
-      { eye: v(-60.4, -12.4, 1.5), goal: v(-34, -6.8, 3.2), fov: 58, lift: 16 },
-      { eye: v(-61, 9.5, 11.5), goal: v(-44.5, -7, 0.6), fov: 54, far: 1.5 },
-      { eye: v(-44.6, -1.8, 1.5), goal: v(-31, -8, 3.3), fov: 62 },
-      { eye: v(-4, 74, 66), goal: v(-4, 4, 0), fov: 58, fog: 0.0042, far: 1.35 },
+      { eye: v(21.1, 74.6, 1.15), goal: v(22.6, 92, 3), fov: 64, m: { eye: v(19.7, 74.6, 3.4), goal: v(22.3, 93, 1.6), glow: 0.4 } },
+      { eye: v(20.6, 112.5, 5), goal: v(24.6, 138, 1.4), fov: 56, far: 1.25, m: { eye: v(21.4, 108, 6), goal: v(22.3, 138, 1) } },
+      { eye: v(-14.6, 24.5, 2), goal: v(-21, 41, 6.4), fov: 56, lift: 15, far: 1.35 },
+      { eye: v(-60.4, -12.4, 1.5), goal: v(-34, -6.8, 3.2), fov: 58, lift: 24 },
+      { eye: v(-61, 9.5, 11.5), goal: v(-44.5, -7, 0.6), fov: 54, far: 1.5, glow: 0.45, m: { eye: v(-70, 13, 19), goal: v(-43, -6.6, 0) } },
+      { eye: v(-44.6, -1.8, 1.5), goal: v(-31, -8, 3.3), fov: 62, glow: 0.3, m: { eye: v(-53, 7, 7.5), goal: v(-32.5, -6.4, 2.6) } },
+      { eye: v(-4, 74, 66), goal: v(-4, 4, 0), fov: 58, fog: 0.0042, far: 1.35, m: { eye: v(-4, 118, 185), goal: v(-4, 16, 0), fog: 0.0022 } },
     ];
+    if (small) for (const q of POSES) if (q.m) Object.assign(q, { far: 1 }, q.m);
     let trip = 0, roll = 0, snap = true;
     const at = (len) => main.getPointAt(clamp(len / mainLen));
     let px = 0, py = 0, mx = 0, my = 0;
     if (!calm && matchMedia('(hover:hover)').matches) hero.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+
+    const GLARE = small ? 0.55 : 0.7, wayA = new T.Vector3(), wayB = new T.Vector3();
+    /** Gira la mirada de la toma a hacia el destino de b por el lado de la ciudad, nunca por el vacío. */
+    const look = (a, b, g) => {
+      wayA.copy(a.goal).sub(a.eye); wayB.copy(b.goal).sub(eye);
+      const y0 = Math.atan2(wayA.x, wayA.z), turn = (Math.atan2(wayB.x, wayB.z) - y0 + Math.PI * 4) % (Math.PI * 2);
+      const e0 = Math.asin(wayA.y / wayA.length()), e1 = Math.asin(wayB.y / wayB.length()), yaw = y0 + turn * g, el = e0 + (e1 - e0) * g;
+      goal.set(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(20).add(eye);
+    };
 
     /** Dibuja el instante t (en segundos) de la secuencia. */
     const frame = (t) => {
@@ -474,14 +489,15 @@
       api.visible = trip > 7.3; const flow = smooth((trip - 9.08) / 0.3);
       showSpur(0, api.visible ? 1 : 0); showFeed(0, flow); entry.scale.setScalar(Math.max(0.001, easeOut((trip - 9.25) / 0.25)));
       oldMat.opacity = 0.75 * smooth((trip - 8.3) * 2) * (1 - smooth((trip - 9.1) * 3));
-      old.forEach((q, i) => { const k = Math.min(0.9, ((calm ? 6 : t) * 0.045 + i * 0.21) % 1.15); q.sheet.visible = oldMat.opacity > 0.05; q.sheet.position.copy(q.path.getPointAt(k)).setY(0.95); });
+      old.forEach((q, i) => { const k = Math.min(0.9, ((calm ? 6 : t) * 0.045 + i * 0.21) % 1.15); q.sheet.position.copy(q.path.getPointAt(k)).setY(0.3); q.sheet.rotation.y = Math.atan2(camera.position.x - q.sheet.position.x, camera.position.z - q.sheet.position.z);
+        q.sheet.material.opacity = smooth((camera.position.distanceTo(q.sheet.position) - 5) / 4); q.sheet.visible = oldMat.opacity > 0.05 && q.sheet.material.opacity > 0.02; });
       let open = 0;
       for (const q of areas) {
         const grow = smooth((trip - 9.42 - q.order * 0.03) / 0.3), up = smooth((trip - 9.62 - q.order * 0.03) / 0.22); open += up / 9;
         q.show(0, grow); q.leaf.scale.y = 1 - up * 0.94; q.mat.color.setRGB(0.17 + 0.27 * up, 0.35 + 0.56 * up, 0.41 + 0.59 * up);
         const m = ((calm ? 1 : t) * 0.42 + q.order * 0.11) % 1, on1 = grow > 0.98 && api.visible;
         q.out.visible = q.back.visible = on1;
-        if (on1) { q.out.position.copy(q.path.getPointAt(m)).setY(0.7); q.back.position.copy(q.path.getPointAt(1 - (m + 0.5) % 1)).setY(1.5); }
+        if (on1) { q.out.position.copy(q.path.getPointAt(m)).setY(0.7); q.back.position.copy(q.path.getPointAt(1 - (m + 0.5) % 1)).setY(1.5); for (const m2 of [q.out, q.back]) m2.visible = camera.position.distanceTo(m2.position) > 4; }
       }
       coreMat.color.setRGB(0.18 + 0.25 * open, 0.45 + 0.46 * open, 0.52 + 0.48 * open); coreGlow.material.opacity = api.visible ? open * 0.3 : 0;
 
@@ -503,25 +519,33 @@
         eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(far);
         goal.multiplyScalar(1 - smooth(rise * 2.4));
       }
-      let fov = FOV + (1 - rise) * 26, k = clamp(trip), mist = 0.0135;
+      let fov = FOV + (1 - rise) * 26, k = clamp(trip), mist = 0.0135, shine = GLARE;
       if (trip > 0) {
         // Entre estación y estación: posición, objetivo y lente
         const n = Math.min(Math.floor(trip), POSES.length - 1), f = smooth(trip - n), a = n ? POSES[n - 1] : null, b = POSES[Math.min(n, POSES.length - 1)];
         const from = (q, out) => { out.copy(q.eye).sub(q.goal).multiplyScalar(small ? q.far || 1 : 1).add(q.goal); out.y = Math.max(out.y, 1); return out; };
-        if (a) { mist = a.fog || 0.0135; eye.copy(from(a, v1)); goal.copy(a.goal); fov = a.fov; }
-        if (!(n === POSES.length - 1 && trip >= POSES.length)) { eye.lerp(from(b, v2), f); goal.lerp(b.goal, n ? f : smooth((trip - n) * 1.25)); fov += (b.fov - fov) * f; eye.y += Math.sin(f * Math.PI) * (b.lift || 0); mist += ((b.fog || 0.0135) - mist) * f; }
-        else { eye.copy(from(b, v2)); goal.copy(b.goal); fov = b.fov; mist = b.fog || 0.0135; }
+        if (a) { mist = a.fog || 0.0135; eye.copy(from(a, v1)); goal.copy(a.goal); fov = a.fov; shine = a.glow || GLARE; }
+        if (!(n === POSES.length - 1 && trip >= POSES.length)) { eye.lerp(from(b, v2), f); goal.lerp(b.goal, n ? f : smooth((trip - n) * 1.25)); fov += (b.fov - fov) * f; eye.y += Math.sin(f * Math.PI) * (b.lift || 0); if (b.lift) look(a, b, smooth((trip - n) * 1.9)); shine += ((b.glow || GLARE) - shine) * f; mist += ((b.fog || 0.0135) - mist) * f; }
+        else { eye.copy(from(b, v2)); goal.copy(b.goal); fov = b.fov; mist = b.fog || 0.0135; shine = b.glow || GLARE; }
       }
       camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(goal); camera.rotateZ(roll);
-      camera.fov = fov; scene.fog.density = Math.min(0.021, 0.62 / dist) * (1 - k) + mist * k;
-      const ox = cx + ((small ? 0.5 : 0.67) * W - cx) * k, oy = cy + ((small ? 0.3 : 0.5) * H - cy) * k;
-      camera.setViewOffset(W, H, W / 2 - ox, H / 2 - oy, W, H);
+      camera.fov = fov; camera.near = Math.max(0.1, Math.min(4, (eye.y - 4) * 0.12)); scene.fog.density = Math.min(0.021, 0.62 / dist) * (1 - k) + mist * k;
+      const ox = cx + ((small ? 0.5 : 0.67) * W - cx) * k, oy = cy + ((small ? 0.31 * tall : 0.5 * H) - cy) * k;
+      camera.setViewOffset(W, S, W / 2 - ox, S / 2 - oy, W, H);
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 
-      // Los destellos ignoran la profundidad: se apagan mientras la cámara está en la API
+      // Una estación pegada a la cámara se vería como una mancha blanca
+      if (trip > 0.2) for (const s of stations) s.o.scale.multiplyScalar(Math.max(0.001, smooth((camera.position.distanceTo(s.o.children[0].position) - 6) / 3)));
+      // Los destellos ignoran la profundidad: cada grupo se apaga cuando la cámara está en otra escena
       const veil = 1 - smooth((trip - 8.2) * 3) * (1 - smooth((trip - 11.3) * 2.5));
+      const map = Math.max(1 - smooth((trip - 0.1) * 4), smooth((trip - 11.2) * 2)), git = smooth((trip - 3.9) * 3) * (1 - smooth((trip - 5.2) * 3));
       for (const q of partners) for (const f of [q.beacon, q.foot]) f.material.opacity *= veil;
+      for (const o of pulses) o.s.material.opacity *= map;
+      for (const q of forks) q.spark.material.opacity *= git;
+      hubGlow.material.opacity *= map;
+      bloom.strength = shine;
       composer.render();
+      control.style.opacity = 1 - smooth(trip * 6); control.style.visibility = trip > 0.16 ? 'hidden' : 'visible';
       const fade = clamp((t - END + 0.9) / 0.7) * (1 - smooth(trip * 3));
       for (const el of labels) {
         const shown = el.dataset.on ? 1 - smooth((Math.abs(trip - el.dataset.on) - 0.12) * 3.2) : fade;
@@ -529,7 +553,10 @@
         const [x, z, dx, dy, y = 0.2] = el.dataset.at.split(' ').map(Number);
         tmp.set(x, y, z).project(camera);
         el.style.opacity = shown;
-        el.style.transform = `translate(${((tmp.x + 1) / 2) * W}px,${((1 - tmp.y) / 2) * H}px) translate(${dx}%,${dy}%)`;
+        if (shown <= 0.01) continue;
+        if (el.dataset.on && Math.abs(tmp.x) > 1.25) { el.style.visibility = 'hidden'; continue; }
+        const w = el.offsetWidth, h = el.offsetHeight, hold = (n, max) => Math.max(8, Math.min(max, n));
+        el.style.transform = `translate(${hold(((tmp.x + 1) / 2) * W + (w * dx) / 100, W - w - 8)}px,${hold(((1 - tmp.y) / 2) * H + (h * dy) / 100, H)}px)`;
       }
     };
 
@@ -541,12 +568,19 @@
       for (let i = 1; i < c.length; i++) if (c[i] > mid) return i - 1 + clamp((mid - (i === 1 ? Math.min(c[0], mid) : c[i - 1])) / (c[i] - c[i - 1]));
       return anchors.length - 1;
     };
+    const narrow = matchMedia('(max-width:719px)'), cards = anchors.slice(1).map((el) => el.firstElementChild);
+    /** En celular cada tarjeta espera abajo y se desvanece antes de subir sobre la escena. */
+    const reveal = (where) => cards.forEach((el, i) => {
+      const d = where - i - 1, gone = i === cards.length - 1 ? 0 : smooth((d - 0.18) / 0.14);
+      el.style.opacity = narrow.matches ? smooth((d + 0.52) / 0.16) * (1 - gone) : '';
+    });
     let t = calm ? END : 0, last = 0, visible = true, raf = 0, slow = 0;
     const setControl = () => { control.hidden = calm; hero.dataset.play = t < END ? '1' : '0'; };
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
       const gap = now - last;
       const want = progress(), moving = Math.abs(want - trip) > 0.002;
+      reveal(want);
       if (t > END && gap < 30 && !moving) return; // en reposo basta con ~30 cuadros por segundo
       last = now;
       const before = t, dt = Math.min(gap / 1000, 0.05);
@@ -558,9 +592,9 @@
       frame(t);
     };
     const run = () => { cancelAnimationFrame(raf); if (!calm && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-    const seek = (to, where = progress()) => { t = to; trip = calm ? Math.round(where) : where; snap = true; setControl(); frame(t); };
+    const seek = (to, where = progress()) => { t = to; trip = calm ? Math.round(where) : where; snap = true; setControl(); reveal(where); frame(t); frame(t); }; // la segunda pasada ya usa la cámara en su lugar
 
-    control.addEventListener('click', () => { seek(t < END ? END : 0); run(); });
+    control.addEventListener('click', () => { scrollTo({ top: 0, behavior: 'instant' }); seek(t < END ? END : 0); run(); });
     document.addEventListener('visibilitychange', run);
     const watcher = new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }); watcher.observe(stage);
     if (calm) addEventListener('scroll', () => { if (Math.round(progress()) !== trip) seek(END); }, { passive: true });
