@@ -5,9 +5,6 @@
  * Si no hay WebGL o fallan las librerías, se queda visible el mapa en SVG.
  */
 {
-  // Librería 3D incluida en el proyecto (three.js r128, licencia MIT)
-  const FILES = ['three.min', 'CopyShader', 'LuminosityHighPassShader', 'EffectComposer', 'RenderPass', 'ShaderPass', 'UnrealBloomPass'];
-
   const RIDE = 4.6;   // segundos siguiendo la línea
   const RISE = 3.2;   // segundos subiendo hasta ver el mapa
   const END = RIDE + RISE;
@@ -25,17 +22,9 @@
   const control = document.getElementById('intro-ctl');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const load = (src) => new Promise((ok, fail) => {
-    const el = document.createElement('script');
-    el.src = src; el.onload = ok; el.onerror = fail;
-    document.head.append(el);
-  });
   const clamp = (x) => Math.min(1, Math.max(0, x));
   const smooth = (x) => { const k = clamp(x); return k * k * (3 - 2 * k); };
   const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
-
-  const seen = () => { try { return localStorage.getItem('intro') === '1'; } catch { return false; } };
-  const markSeen = () => { try { localStorage.setItem('intro', '1'); } catch { /* opcional */ } };
 
   const start = () => {
     const T = THREE;
@@ -552,7 +541,7 @@
       for (let i = 1; i < c.length; i++) if (c[i] > mid) return i - 1 + clamp((mid - (i === 1 ? Math.min(c[0], mid) : c[i - 1])) / (c[i] - c[i - 1]));
       return anchors.length - 1;
     };
-    let t = calm || seen() ? END : 0, last = 0, visible = true, raf = 0, slow = 0;
+    let t = calm ? END : 0, last = 0, visible = true, raf = 0, slow = 0;
     const setControl = () => { control.hidden = calm; hero.dataset.play = t < END ? '1' : '0'; };
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
@@ -563,7 +552,7 @@
       const before = t, dt = Math.min(gap / 1000, 0.05);
       t += dt * (want > 0.05 && t < END ? 5 : 1); // si ya bajó, la entrada se adelanta
       trip += (want - trip) * (1 - Math.exp(-dt * 7)); snap = false;
-      if (before < END && t >= END) { markSeen(); setControl(); }
+      if (before < END && t >= END) setControl();
       // Equipo lento: menos resolución y, si no alcanza, sin brillo
       if (gap > 55 && gap < 400) { if (++slow === 25) { dpr = Math.max(0.75, dpr * 0.65); resize(); } if (slow === 70) bloom.enabled = false; }
       frame(t);
@@ -571,21 +560,21 @@
     const run = () => { cancelAnimationFrame(raf); if (!calm && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     const seek = (to, where = progress()) => { t = to; trip = calm ? Math.round(where) : where; snap = true; setControl(); frame(t); };
 
-    control.addEventListener('click', () => { if (t < END) markSeen(); seek(t < END ? END : 0); run(); });
+    control.addEventListener('click', () => { seek(t < END ? END : 0); run(); });
     document.addEventListener('visibilitychange', run);
     const watcher = new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }); watcher.observe(stage);
     if (calm) addEventListener('scroll', () => { if (Math.round(progress()) !== trip) seek(END); }, { passive: true });
     const sizer = new ResizeObserver(() => { resize(); frame(t); }); sizer.observe(view);
-    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); stage.classList.remove('gl'); });
+    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); stage.classList.remove('gl'); document.documentElement.classList.remove('wait'); });
 
     stage.classList.add('gl'); resize(); seek(t); run();
     window.portfolioIntro = { seek, END };
   };
 
-  const probe = document.createElement('canvas');
-  if (probe.getContext('webgl2') || probe.getContext('webgl')) {
-    FILES.reduce((p, f) => p.then(() => load(`vendor/${f}.js`)), Promise.resolve())
-      .then(start)
-      .catch((e) => { stage.classList.remove('gl'); console.warn('Entrada 3D no disponible:', e); });
+  try {
+    start(); // las librerías se cargan antes, en el <head>
+  } catch (e) {
+    stage.classList.remove('gl'); document.documentElement.classList.remove('wait');
+    console.warn('Entrada 3D no disponible:', e);
   }
 }
