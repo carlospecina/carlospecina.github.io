@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es" data-l="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carlos Pecina</title>
+<meta name="theme-color" content="#04070d">
+<meta name="description" content="Transformación digital e IA en manufactura: SAP, integración de sistemas y automatización.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04070d;--ink:#eef8ff;--soft:#a9bccd;--rule:#1d2d3d;--red:#6fe9ff;--blue:#6fe9ff;--amber:#6fe9ff;--green:#ffb52e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+/* Idioma: solo se muestra el bloque activo */
+html[data-l=es] .en,html[data-l=en] .es{display:none}
+.band{padding-block:clamp(44px,6vw,84px);padding-inline:max(5vw,16px)}
+.in{max-width:1160px;margin-inline:auto}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
+h1{font-size:clamp(32px,4.2vw,46px);line-height:1.12;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.15;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:clamp(20px,2vw,24px);line-height:1.25;font-weight:600}
+p{max-width:64ch}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;padding:14px max(5vw,16px)}
+header strong{font-weight:600;font-size:19px;margin-right:auto}
+header nav{display:flex;gap:22px}
+header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}
+header a:hover{text-decoration:underline}
+#lang{min-width:52px;min-height:44px;border:2px solid var(--ink);border-radius:99px;background:none;color:inherit;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer}
+#lang:hover{background:var(--ink);color:var(--bg)}
+@media(max-width:620px){header nav{order:3;width:100%;gap:20px}}
+.hero{padding:clamp(18px,3vw,40px) 0 clamp(64px,6vw,80px)}.hero .in{padding-inline:max(5vw,16px);max-width:none;width:min(100%,calc(1160px + 10vw))}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,4vw,60px);align-items:center}
+.hero p{font-size:clamp(18px,1.6vw,20px);color:var(--soft);margin-top:20px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.go a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;border:2px solid var(--ink);font-weight:600;text-decoration:none}
+.go a:first-child{background:var(--blue);border-color:var(--blue);color:#03101a}
+.go a:hover{text-decoration:underline}
+.map{width:100%;height:auto;display:block;font:600 22px Figtree,system-ui,sans-serif;fill:var(--ink)}
+.map path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.map .run{stroke:#fff;stroke-width:5;stroke-dasharray:22 300;animation:run 2.8s linear infinite}
+@keyframes run{from{stroke-dashoffset:322}to{stroke-dashoffset:0}}
+.map circle{fill:var(--bg);stroke:var(--ink);stroke-width:5}
+.map .halo{fill:none;stroke:var(--blue);opacity:.2}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:min(calc(100svh - 72px),820px);display:grid;align-content:center}
+#stage{position:relative;isolation:isolate}
+#view{display:none;position:sticky;top:0;height:100svh;margin-bottom:-100svh;overflow:hidden;z-index:-1;pointer-events:none}.gl #view{display:block}
+.gl::after{content:"";position:absolute;inset:auto 0 0;height:26svh;background:linear-gradient(0deg,#04070d,#04070d00);pointer-events:none;z-index:-1}
+#scene{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.gl #scene{opacity:1;transition:opacity .6s}
+.gl .map{visibility:hidden}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#04070de6 0,#04070da8 34%,#04070d00 58%);-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+.tag{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-weight:600;font-size:clamp(13px,1.35vw,18px);text-shadow:0 0 8px #04070d,0 0 16px #04070d;pointer-events:none;display:none}
+.gl .tag{display:block}.tag.c{font-size:clamp(19px,2.3vw,31px)}
+#intro-ctl{position:absolute;right:max(5vw,16px);bottom:18px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid #6fe9ff66;background:#04070dbf;color:var(--ink);font:500 15px Figtree,system-ui,sans-serif;cursor:pointer;display:none}
+.gl #intro-ctl:not([hidden]){display:block}#intro-ctl:hover{border-color:var(--blue)}
+[data-play="1"] .again,[data-play="0"] .skip{display:none}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero::before{background:linear-gradient(180deg,#04070de0 0,#04070db0 48%,#04070d00 66%)}}
+</style>
+<header>
+  <strong>Carlos Pecina</strong>
+  <nav>
+    <a href="#casos"><span class="es">Casos</span><span class="en">Cases</span></a>
+    <a href="#proyectos"><span class="es">Proyectos</span><span class="en">Projects</span></a>
+    <a href="#contacto"><span class="es">Contacto</span><span class="en">Contact</span></a>
+  </nav>
+  <button id="lang" type="button" aria-label="Switch to English">EN</button>
+</header>
+
+<main>
+<div id="stage">
+<div id="view" aria-hidden="true">
+  <canvas id="scene"></canvas>
+    <span class="tag" data-at="-12.2 -6.2 -8 -190"><span class="es">Producción y MES</span><span class="en">Production, MES</span></span>
+    <span class="tag" data-at="12.2 -6.2 -92 -190"><span class="es">Clientes por EDI</span><span class="en">Partners via EDI</span></span>
+    <span class="tag" data-at="-12.2 6.2 -8 95"><span class="es">Apps y web</span><span class="en">Apps and web</span></span>
+    <span class="tag" data-at="12.2 6.2 -92 95"><span class="es">IA aplicada</span><span class="en">Applied AI</span></span>
+    <span class="tag c" data-at="0 0 -50 -50">SAP</span>
+    <span class="tag" data-on="5" data-at="22 56 -50 -50">SAP</span>
+    <span class="tag" data-on="5" data-at="22 72 -50 -50">GitHub</span>
+    <span class="tag" data-on="7" data-at="17 130.5 -50 -170 1.6">MES</span>
+    <span class="tag" data-on="7" data-at="27 130.5 -50 -170 1.6">SAP</span>
+    <span class="tag" data-on="10" data-at="-66 -6.2 -50 -50 5.4">MES</span>
+    <span class="tag" data-on="10" data-at="-52 -6.2 -50 -50">API</span>
+    <span class="tag" data-on="10" data-at="-27.5 -6.2 -50 -50 9.6">SAP</span>
+</div>
+<section class="band hero" id="hero"><div class="in">
+  <div>
+    <h1><span class="es">Conecto la planta, los sistemas y la IA para que la manufactura avance más rápido</span><span class="en">I connect the shop floor, enterprise systems and AI so manufacturing moves faster</span></h1>
+    <p><span class="es">Soy SAP Analyst en un corporativo manufacturero global. Lidero con mi equipo la adopción de IA en el desarrollo SAP e integro el ERP con lo que pasa en producción.</span><span class="en">I am a SAP Analyst at a global manufacturing company. I lead AI adoption in SAP development with my team, and integrate the ERP with what happens in production.</span></p>
+    <div class="go">
+      <a href="#casos"><span class="es">Ver los casos</span><span class="en">See the cases</span></a>
+      <a href="https://www.linkedin.com/in/capecina">LinkedIn</a>
+    </div>
+  </div>
+  <svg class="map" viewBox="0 0 560 440" role="img" aria-label="Mapa: producción, clientes y proveedores, aplicaciones e IA se conectan en SAP / Map: production, trading partners, apps and AI connect at SAP">
+    <defs><g id="net" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M36 96H150L280 220" stroke="var(--red)"/><path d="M524 96H410L280 220" stroke="var(--blue)"/><path d="M36 344H150L280 220" stroke="var(--amber)"/><path d="M524 344H410L280 220" stroke="var(--green)"/></g></defs>
+    <use href="#net" stroke-width="36" opacity=".12"/><use href="#net" stroke-width="18" opacity=".3"/><use href="#net" stroke-width="7"/>
+    <path class="run" d="M36 96H150L280 220"/><path class="run" d="M524 96H410L280 220"/>
+    <path class="run" d="M36 344H150L280 220"/><path class="run" d="M280 220L410 344H524"/>
+    <circle cx="36" cy="96" r="13"/><circle cx="150" cy="96" r="13"/><circle cx="524" cy="96" r="13"/><circle cx="410" cy="96" r="13"/>
+    <circle cx="36" cy="344" r="13"/><circle cx="150" cy="344" r="13"/><circle cx="524" cy="344" r="13"/><circle cx="410" cy="344" r="13"/>
+    <circle class="halo" cx="280" cy="220" r="66" style="stroke-width:20"/><circle cx="280" cy="220" r="56" style="stroke:var(--blue);stroke-width:7"/>
+    <text x="280" y="232" text-anchor="middle" font-size="30" font-weight="600">SAP</text>
+    <g class="es"><text x="22" y="62">Producción y MES</text><text x="538" y="62" text-anchor="end">Clientes por EDI</text><text x="22" y="392">Apps y web</text><text x="538" y="392" text-anchor="end">IA aplicada</text></g>
+    <g class="en"><text x="22" y="62">Production, MES</text><text x="538" y="62" text-anchor="end">Partners via EDI</text><text x="22" y="392">Apps and web</text><text x="538" y="392" text-anchor="end">Applied AI</text></g>
+  </svg>
+</div>
+  <button id="intro-ctl" type="button" hidden><span class="skip"><span class="es">Saltar</span><span class="en">Skip</span></span><span class="again"><span class="es">Ver de nuevo</span><span class="en">Replay</span></span></button>
+</section>
+
+<style>
+#case{position:relative;padding-inline:max(5vw,16px)}
+.step{display:flex;align-items:center;max-width:1160px;margin-inline:auto;padding-block:26px}
+.gl .step{min-height:150svh}
+.card{width:min(100%,440px)}
+.gl .card{padding:26px 28px;border:1px solid #6fe9ff3d;border-radius:14px;background:#04070dd9}
+.card h2{margin-bottom:14px}.card h3{margin-bottom:12px}
+.card .k{color:var(--blue);font-weight:600;margin-bottom:8px}
+.card .n{color:var(--green);font-size:clamp(64px,9vw,112px);font-weight:600;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.card .n.w{font-size:clamp(42px,5.4vw,66px);line-height:1;margin-bottom:8px}
+.sum{margin:18px 0 0;display:grid;gap:18px}.sum div{display:flex;flex-direction:column-reverse}.sum dd{color:var(--green);font-size:clamp(40px,5vw,60px);font-weight:600;line-height:1;letter-spacing:-.02em}
+.card small{display:block;margin-top:14px;color:var(--soft);font-size:15px}
+#casos,#caso-2,#caso-3{scroll-margin-top:-25svh}
+@media(max-width:720px){.gl .step{align-items:flex-end;padding-bottom:34svh}.gl .card{padding:20px}#casos{scroll-margin-top:-20svh}}
+</style>
+<section id="case" aria-label="Casos / Cases">
+  <div class="step" id="casos"><div class="card">
+    <h2><span class="es">Conectar socios sin depender de terceros</span><span class="en">Connecting partners without relying on third parties</span></h2>
+    <p class="k"><span class="es">Problema</span><span class="en">Problem</span></p>
+    <p><span class="es">Conectar clientes y proveedores dependía en gran parte de consultoría externa, con su costo y sus tiempos.</span><span class="en">Connecting customers and suppliers relied largely on external consulting, with its cost and lead times.</span></p>
+    <small>EDI, SAP Gateway, REST</small>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Solución</span><span class="en">Solution</span></p>
+    <h3><span class="es">Traducir los mensajes desde casa</span><span class="en">Translating messages in-house</span></h3>
+    <p><span class="es">Llevamos ese trabajo al equipo interno. Yo defino y valido los mapeos EDI, y la IA me apoya en parte del proceso. Además, realicé unas 15 correcciones a implementaciones previas.</span><span class="en">We brought that work in-house. I define and validate the EDI mappings, with AI supporting part of the process. In addition, I made about 15 corrections to earlier implementations.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Resultado</span><span class="en">Result</span></p>
+    <p class="n" id="count">9</p>
+    <h3><span class="es">socios conectados</span><span class="en">partners connected</span></h3>
+    <p><span class="es">Y los incidentes pasaron de esperar de 1 a 3 días a atenderse de inmediato.</span><span class="en">And incidents went from waiting 1 to 3 days to being handled immediately.</span></p>
+  </div></div>
+  <div class="step" id="caso-2"><div class="card">
+    <h2><span class="es">Desarrollar en SAP al ritmo de la operación</span><span class="en">SAP development at the speed of operations</span></h2>
+    <p class="k"><span class="es">Problema</span><span class="en">Problem</span></p>
+    <p><span class="es">La demanda de la operación crecía más rápido que la capacidad de desarrollo. Trabajar más horas no iba a cerrar la brecha.</span><span class="en">Demand from operations was growing faster than development capacity. Working more hours was not going to close the gap.</span></p>
+    <small>ABAP, abapGit, GitHub, <span class="es">IA</span><span class="en">AI</span></small>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Solución</span><span class="en">Solution</span></p>
+    <h3><span class="es">Cambiar la forma de trabajar</span><span class="en">Changing how we work</span></h3>
+    <p><span class="es">Propuse conectar SAP con GitHub mediante abapGit y sumar la IA como apoyo al desarrollo, con autorización de TI, repositorio privado y sin datos sensibles. Coordiné al equipo SAP y a los usuarios clave.</span><span class="en">I proposed connecting SAP to GitHub through abapGit and adding AI to support development, with IT approval, a private repository and no sensitive data. I coordinated the SAP team and key users.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Resultado</span><span class="en">Result</span></p>
+    <p class="n w"><span class="es">~1 semana</span><span class="en">~1 week</span></p>
+    <h3><span class="es">por desarrollo, pruebas incluidas</span><span class="en">per development, testing included</span></h3>
+    <p><span class="es">Antes tomaba de 1 a 2 meses.</span><span class="en">It used to take 1 to 2 months.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">De ahí nació</span><span class="en">What came out of it</span></p>
+    <h3><span class="es">Un solo hilo para cada número de serie</span><span class="en">One thread for every serial number</span></h3>
+    <p><span class="es">Con esa forma de trabajar desarrollé transacciones en SAP que relacionan los seriales del MES con los del ERP y los conservan hasta el embarque.</span><span class="en">With that way of working I built SAP transactions that link MES serial numbers to those in the ERP and keep them through to shipping.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">En construcción</span><span class="en">Under construction</span></p>
+    <h2><span class="es">Apps y web</span><span class="en">Apps and web</span></h2>
+    <p><span class="es">Las primeras versiones ya se usan en la operación. El resto sigue en obra.</span><span class="en">The first versions are already in use in operations. The rest is still being built.</span></p>
+  </div></div>
+  <div class="step" id="caso-3"><div class="card">
+    <h2><span class="es">Una sola entrada entre el MES y el ERP</span><span class="en">One entrance between the MES and the ERP</span></h2>
+    <p class="k"><span class="es">Problema</span><span class="en">Problem</span></p>
+    <p><span class="es">Producción y SAP se comunicaban con captura manual, archivos, bases de datos locales y scripts básicos. Así era imposible escalar.</span><span class="en">Production and SAP communicated through manual entry, files, local databases and basic scripts. It was impossible to scale.</span></p>
+    <small>SAP, MES, ABAP, REST, JSON</small>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Solución</span><span class="en">Solution</span></p>
+    <h3><span class="es">Una API para la operación</span><span class="en">An API for operations</span></h3>
+    <p><span class="es">Diseñé y desarrollé todos los servicios del lado de SAP: unas 60 operaciones en 9 áreas, desde almacén y producción hasta ventas y finanzas, con control de acceso y modo de prueba.</span><span class="en">I designed and developed every service on the SAP side: about 60 operations across 9 areas, from warehouse and production to sales and finance, with access control and a test mode.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <p class="k"><span class="es">Resultado</span><span class="en">Result</span></p>
+    <p class="n w"><span class="es">En uso diario</span><span class="en">In daily use</span></p>
+    <p><span class="es">Hoy corre en producción. Lo que antes se capturaba a mano ahora viaja entre sistemas, con menos pasos, menos errores y en menos tiempo.</span><span class="en">It runs in production today. What used to be typed by hand now travels between systems, with fewer steps, fewer errors and in less time.</span></p>
+  </div></div>
+  <div class="step"><div class="card">
+    <h2><span class="es">Lo que esto le dejó a la empresa</span><span class="en">What this meant for the company</span></h2>
+    <dl class="sum"><div><dt><span class="es">menos gasto anual en consultoría externa de SAP</span><span class="en">less annual spend on external SAP consulting</span></dt><dd>&gt;80%</dd></div>
+    <div><dt><span class="es">horas de desarrollo resueltas internamente</span><span class="en">development hours handled in-house</span></dt><dd>~700</dd></div></dl>
+    <small><span class="es">Resultados de equipo a los que contribuí como SAP Analyst.</span><span class="en">Team results I contributed to as an SAP Analyst.</span></small>
+  </div></div>
+</section>
+</div>
+
+<style>
+.way{background:#071019}
+.way ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:38px}
+.way li{position:relative;padding:40px 22px 0 0}
+.way li::before{content:"";position:absolute;left:0;right:0;top:9px;height:8px;background:var(--amber);box-shadow:0 0 18px #6fe9ff77}
+.way li:last-child::before{right:auto;width:14px}
+.way li::after{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--bg);border:6px solid var(--ink)}
+.way b{font-size:21px;font-weight:600}
+@media(max-width:760px){.way ol{grid-template-columns:minmax(0,1fr)}.way li{padding:0 0 26px 48px}.way li::before{left:9px;right:auto;width:10px;top:10px;bottom:-10px;height:auto}.way li:last-child{padding-bottom:0}.way li:last-child::before{display:none}}
+</style>
+<section class="band way"><div class="in">
+  <h2><span class="es">Trabajo de punta a punta</span><span class="en">I work end to end</span></h2>
+  <ol>
+    <li><b><span class="es">Entender</span><span class="en">Understand</span></b><p><span class="es">El proceso, junto a quien lo opera todos los días.</span><span class="en">The process, next to the people who run it every day.</span></p></li>
+    <li><b><span class="es">Construir</span><span class="en">Build</span></b><p><span class="es">Una primera versión pronto, para corregir a tiempo.</span><span class="en">An early first version, to correct course in time.</span></p></li>
+    <li><b><span class="es">Integrar</span><span class="en">Integrate</span></b><p><span class="es">Con los sistemas que la empresa ya usa.</span><span class="en">With the systems the company already uses.</span></p></li>
+    <li><b><span class="es">Capacitar</span><span class="en">Train</span></b><p><span class="es">A los usuarios clave en cada liberación.</span><span class="en">Key users, for every release.</span></p></li>
+  </ol>
+</div></section>
+
+<style>
+.pro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(24px,4vw,56px);margin-top:36px}
+.pro li{border-top:3px solid var(--red);padding-top:18px}
+.pro p{margin-top:10px}.pro .k{font-weight:600}
+.pro a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+@media(max-width:820px){.pro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="proyectos"><div class="in">
+  <h2><span class="es">Fuera de la planta también construyo</span><span class="en">I also build outside the plant</span></h2>
+  <ul class="pro">
+    <li><h3>Luxe</h3><p><span class="es">Solución que usa IA para ayudar a encontrar exoplanetas. Lideré el backend.</span><span class="en">A solution that uses AI to help find exoplanets. I led the backend.</span></p><p class="k">Global Nominee, NASA International Space Apps Challenge 2025</p></li>
+    <li><h3><span class="es">Reto Liverpool</span><span class="en">Liverpool Challenge</span></h3><p><span class="es">Aplicación móvil para mejorar la experiencia del cliente y la eficiencia de los canales de distribución. Fui arquitecto de software y backend.</span><span class="en">Mobile app to improve customer experience and efficiency in distribution channels. I was the software and backend architect.</span></p><p class="k"><span class="es">Primer lugar, hackathon de Enactus México 2025</span><span class="en">1st place, Enactus México hackathon 2025</span></p></li>
+    <li><h3>paep</h3><p><span class="es">Entrenador de examen con simulacros cronometrados y repaso de errores. Lo construí con ayuda de IA para resolver una necesidad urgente.</span><span class="en">Exam trainer with timed simulations and error review. I built it with AI assistance to solve an urgent need.</span></p><p><a href="https://github.com/carlospecina/paep"><span class="es">Ver el código en GitHub</span><span class="en">See the code on GitHub</span></a></p></li>
+  </ul>
+</div></section>
+
+<style>
+.road{border-top:1px solid var(--rule)}
+.road .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:44px clamp(32px,6vw,90px)}
+.road h2{margin-bottom:26px;font-size:clamp(26px,2.8vw,32px)}
+.road li{padding-block:14px;border-top:1px solid var(--rule)}
+.road li b{display:block;font-weight:600;font-size:19px}
+.road li span span,.road small{color:var(--soft);font-size:16px}
+.road dt{font-weight:600;margin-top:18px}.road dt:first-child{margin-top:0}
+@media(max-width:820px){.road .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band road"><div class="in">
+  <div>
+    <h2><span class="es">Trayectoria</span><span class="en">Career path</span></h2>
+    <ul>
+      <li><b>SAP Analyst</b><small>Rosenberger México, <span class="es">desde agosto de 2025</span><span class="en">since August 2025</span></small></li>
+      <li><b>SAP ABAP Intern</b><small>Rosenberger México, <span class="es">octubre de 2024 a agosto de 2025</span><span class="en">October 2024 to August 2025</span></small></li>
+      <li><b>.NET Intern</b><small>DTI, <span class="es">enero a octubre de 2024. Reduje 40% el tiempo de consultas SQL</span><span class="en">January to October 2024. Cut SQL query time by 40%</span></small></li>
+      <li><b><span class="es">Licenciatura en Multimedia y Animación Digital</span><span class="en">Bachelor’s Degree in Multimedia and Digital Animation</span></b><small>UANL, 2021–2025</small></li>
+    </ul>
+  </div>
+  <div>
+    <h2><span class="es">Con qué trabajo</span><span class="en">What I work with</span></h2>
+    <dl>
+      <dt><span class="es">Sistemas empresariales</span><span class="en">Enterprise systems</span></dt><dd>SAP (SD, MM, WM, EWM, IM, PP), ABAP, SAP Gateway, EDI, MES</dd>
+      <dt><span class="es">Desarrollo</span><span class="en">Development</span></dt><dd>.NET, SQL, REST, Git, abapGit</dd>
+      <dt><span class="es">IA aplicada</span><span class="en">Applied AI</span></dt><dd><span class="es">Integración de modelos generativos, desarrollo asistido por IA</span><span class="en">Generative model integration, AI-assisted development</span></dd>
+      <dt><span class="es">Personas</span><span class="en">People</span></dt><dd><span class="es">Capacitación de usuarios y gestión del cambio</span><span class="en">User training and change management</span></dd>
+    </dl>
+  </div>
+</div></section>
+</main>
+
+<style>
+footer{background:#03050a;border-top:3px solid var(--blue)}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:28px}
+footer a{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(18px,2vw,22px);font-weight:600}
+footer p{color:var(--soft);margin-top:16px}
+footer :focus-visible{outline-color:#ffb400}
+</style>
+<footer class="band" id="contacto"><div class="in">
+  <h2><span class="es">¿Trabajas en transformación digital, IA aplicada o integración de sistemas? Conversemos</span><span class="en">Working on digital transformation, applied AI or systems integration? Let’s talk</span></h2>
+  <ul>
+    <li><a href="mailto:pecinac645@gmail.com">pecinac645@gmail.com</a></li>
+    <li><a href="https://www.linkedin.com/in/capecina">linkedin.com/in/capecina</a></li>
+    <li><a href="https://github.com/carlospecina">github.com/carlospecina</a></li>
+  </ul>
+  <p>Nuevo León, México</p>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const button = document.getElementById('lang');
+
+  /** Aplica el idioma y actualiza el botón, que siempre ofrece el otro. */
+  const setLang = (lang) => {
+    root.dataset.l = root.lang = lang;
+    button.textContent = lang === 'es' ? 'EN' : 'ES';
+    button.setAttribute('aria-label', lang === 'es' ? 'Switch to English' : 'Cambiar a español');
+  };
+
+  let saved = null;
+  try { saved = localStorage.getItem('lang'); } catch { /* almacenamiento no disponible */ }
+  const initial = saved === 'es' || saved === 'en' ? saved : navigator.language.startsWith('es') ? 'es' : 'en';
+  setLang(initial);
+
+  button.addEventListener('click', () => {
+    const next = root.dataset.l === 'es' ? 'en' : 'es';
+    setLang(next);
+    try { localStorage.setItem('lang', next); } catch { /* preferencia opcional */ }
+  });
+}
+</script>
+<script src="intro.js"></script>
+</body>
+</html>
