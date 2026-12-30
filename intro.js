@@ -5,8 +5,8 @@
  * Si no hay WebGL o fallan las librerías, se queda visible el mapa en SVG.
  */
 {
-  const RIDE = 4.6;   // segundos siguiendo la línea
-  const RISE = 3.2;   // segundos subiendo hasta ver el mapa
+  const RIDE = 5.8;   // segundos siguiendo la línea
+  const RISE = 3.6;   // segundos subiendo hasta ver el mapa
   const END = RIDE + RISE;
   const FOV = 42;
   const AQUA = 0x6fe9ff, AMBER = 0xffb52e, NIGHT = 0x04070d;
@@ -359,6 +359,22 @@
     composer.addPass(new T.RenderPass(scene, camera));
     const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), 0.7, 0.5, 0.16);
     [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical].forEach((x) => { x.texture.type = T.HalfFloatType; });
+    // Un solo programa de desenfoque para los cinco niveles (el original compila cinco):
+    // mismas proporciones gaussianas, leyendo los píxeles de dos en dos.
+    const blurShader = {
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vUv; uniform sampler2D colorTexture; uniform vec2 texSize, direction; uniform float centre, offsets[5], weights[5];
+        void main(){ vec3 c = texture2D(colorTexture, vUv).rgb * centre;
+          for (int i = 0; i < 5; i++) { vec2 o = direction / texSize * offsets[i]; c += (texture2D(colorTexture, vUv + o).rgb + texture2D(colorTexture, vUv - o).rgb) * weights[i]; }
+          gl_FragColor = vec4(c, 1.0); }`,
+    };
+    bloom.separableBlurMaterials = bloom.separableBlurMaterials.map((old, level) => {
+      const radius = 3 + level * 2, w = Array.from({ length: 12 }, (_, i) => (i < radius ? Math.exp((-0.5 * i * i) / (radius * radius)) : 0));
+      const total = w[0] + 2 * w.slice(1).reduce((a, b) => a + b, 0), offsets = [], weights = [];
+      for (let i = 1; i < 11; i += 2) { const pair = w[i] + w[i + 1]; weights.push(pair / total); offsets.push(pair ? i + w[i + 1] / pair : 0); }
+      const { texSize } = old.uniforms; old.dispose();
+      return new T.ShaderMaterial({ ...blurShader, uniforms: { colorTexture: { value: null }, texSize, direction: { value: new T.Vector2(0.5, 0.5) }, centre: { value: w[0] / total }, offsets: { value: offsets }, weights: { value: weights } } });
+    });
     composer.addPass(bloom);
     // Grano casi invisible: evita bandas en los degradados oscuros
     composer.addPass(new T.ShaderPass({
@@ -429,7 +445,7 @@
 
       for (const b of buildings) {
         if (b.wave !== undefined) { const h = easeOut((trip - 5.12 - b.wave * 0.62) / 0.16); b.box.visible = h > 0.004; b.box.scale.y = Math.max(h, 0.001); continue; }
-        const age = b.born <= 1 ? ((u - b.born) * mainLen + 34) / 17 : (t - 2.5 - (b.born - 2) * 1.9) * 1.3;
+        const age = b.born <= 1 ? ((u - b.born) * mainLen + 34) / 17 : (t - (RIDE - 2.1) - (b.born - 2) * 1.9) * 1.3;
         const h = easeOut(age) * (b.sinks ? 1 - smooth(rise * 1.6) : 1);
         b.box.visible = h > 0.004; b.box.scale.y = Math.max(h, 0.001);
       }
@@ -574,17 +590,28 @@
       const d = where - i - 1, gone = i === cards.length - 1 ? 0 : smooth((d - 0.18) / 0.14);
       el.style.opacity = narrow.matches ? smooth((d + 0.52) / 0.16) * (1 - gone) : '';
     });
-    let t = calm ? END : 0, last = 0, visible = true, raf = 0, slow = 0;
+    // Si al recargar ya había bajado, la entrada se da por vista: se queda donde estaba, sin adelantarla
+    const KEY = 'portafolio-abajo';
+    let below = !!location.hash, touched = false, settle = 0;
+    try { const nav = performance.getEntriesByType('navigation')[0]; below = below || (nav && nav.type !== 'navigate' && sessionStorage.getItem(KEY) === '1'); } catch (e) { /* sin almacenamiento */ }
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(KEY, progress() > 0.05 ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } });
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { touched = true; }, { passive: true, once: true });
+    let t = calm || below ? END : 0, last = 0, visible = true, raf = 0, slow = 0;
     const setControl = () => { control.hidden = calm; hero.dataset.play = t < END ? '1' : '0'; };
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
       const gap = now - last;
-      const want = progress(), moving = Math.abs(want - trip) > 0.002;
+      // El reloj arranca cuando el equipo ya dibuja parejo
+      if (settle < 3) { settle += gap < 60 ? 1 : 0.2; last = now; return; }
+      const want = progress();
+      // El navegador restauró la posición por su cuenta: aparecer ahí, sin viaje
+      if (!touched && want > 0.05 && (t < END || Math.abs(want - trip) > 0.02)) { seek(END); last = now; return; }
+      const moving = Math.abs(want - trip) > 0.002;
       reveal(want);
       if (t > END && gap < 30 && !moving) return; // en reposo basta con ~30 cuadros por segundo
       last = now;
       const before = t, dt = Math.min(gap / 1000, 0.05);
-      t += dt * (want > 0.05 && t < END ? 5 : 1); // si ya bajó, la entrada se adelanta
+      t += dt * (trip > 0.98 && t < END ? 4 : 1); // en los casos la entrada ya no se ve: termina de armar el mapa
       trip += (want - trip) * (1 - Math.exp(-dt * 7)); snap = false;
       if (before < END && t >= END) setControl();
       // Equipo lento: menos resolución y, si no alcanza, sin brillo
@@ -601,14 +628,20 @@
     const sizer = new ResizeObserver(() => { resize(); frame(t); }); sizer.observe(view);
     canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); stage.classList.remove('gl'); document.documentElement.classList.remove('wait'); });
 
-    stage.classList.add('gl'); resize(); seek(t); run();
+    renderer.compile(scene, camera); // todo listo antes de empezar, sin tirones a media animación
+    resize(); seek(t); stage.classList.add('on'); document.documentElement.classList.remove('wait'); run();
     window.portfolioIntro = { seek, END };
   };
 
-  try {
-    start(); // las librerías se cargan antes, en el <head>
-  } catch (e) {
-    stage.classList.remove('gl'); document.documentElement.classList.remove('wait');
-    console.warn('Entrada 3D no disponible:', e);
-  }
+  // El alto del recorrido se fija ya, para que el navegador restaure bien la posición al recargar
+  stage.classList.add('gl');
+  // Primero se pinta la portada; después se arma la escena
+  requestAnimationFrame(() => setTimeout(() => {
+    try {
+      start();
+    } catch (e) {
+      stage.classList.remove('gl'); document.documentElement.classList.remove('wait');
+      console.warn('Entrada 3D no disponible:', e);
+    }
+  }));
 }

@@ -70,8 +70,14 @@ header a:hover{text-decoration:underline}
 #view{display:none;position:sticky;top:0;height:100svh;overflow:hidden}.gl #view{display:block}
 .gl::after{content:"";position:absolute;inset:auto 0 0;height:60svh;background:linear-gradient(0deg,#04070d 0,#04070deb 18%,#04070da6 42%,#04070d47 70%,#04070d00);pointer-events:none;z-index:-1}
 #scene{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.gl #scene{opacity:1;transition:opacity .35s}
+.on #scene{opacity:1;transition:opacity .35s}
 .wait .map,.gl .map{visibility:hidden}
+/* Mientras se arma la escena, una línea de luz recorre el lugar del mapa */
+.wait #intro-ctl{visibility:hidden}
+.wait #hero::before{content:"";position:absolute;inset:50% 14% auto auto;opacity:1;width:min(300px,56vw);height:3px;border-radius:3px;background:linear-gradient(90deg,#6fe9ff00,#6fe9ff,#6fe9ff00) no-repeat -120px 0/120px 100%,#6fe9ff26;animation:carga 1.1s linear infinite}
+@keyframes carga{to{background-position:calc(100% + 120px) 0,0 0}}
+@media(max-width:719px){.wait #hero::before{inset:76% 22% auto auto}}
+@media(prefers-reduced-motion:reduce){.wait #hero::before{animation:none}}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#04070de6 0,#04070da8 34%,#04070d00 58%);-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
 .tag{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-weight:600;font-size:clamp(13px,1.35vw,18px);text-shadow:0 0 8px #04070d,0 0 16px #04070d;pointer-events:none;display:none}
 .gl .tag{display:block}.tag.c{font-size:clamp(19px,2.3vw,31px)}
